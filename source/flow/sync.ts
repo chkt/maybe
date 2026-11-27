@@ -8,6 +8,11 @@ import {
 import { mergeMessagesAb, mergeMessagesBa } from '../message.js';
 
 
+export function and<T, R>(fn:(value:T) => Result<R>, maybe:Result<T>) : Result<R>;
+export function and<T, F extends Failure>(fn:(value:T) => F, maybe:Result<T>) : F;
+export function and<M extends Failure>(fn:(value:unknown) => never, maybe:M) : M;
+export function and<T, R, M extends Failure>(fn:(value:T) => Result<R>, maybe:Maybe<T, M>) : Maybe<R, M>;
+export function and<T, M extends Failure, F extends Failure>(fn:(value:T) => F, maybe:Maybe<T, M>) : M | F;
 export function and<T, R, M extends Failure, F extends Failure>(
 	fn:(value:T) => Maybe<R, F>,
 	maybe:Maybe<T, M>
@@ -20,6 +25,11 @@ export function and<T, R, M extends Failure, F extends Failure>(
 	else return maybe;
 }
 
+export function or<T>(fn:(value:unknown) => never, maybe:Result<T>) : Result<T>;
+export function or<R, M extends Failure>(fn:(value:M) => Result<R>, maybe:M) : Result<R>;
+export function or<M extends Failure, F extends Failure>(fn:(value:M) => F, maybe:M) : F;
+export function or<T, R, M extends Failure>(fn:(value:M) => Result<R>, maybe:Maybe<T, M>) : Maybe<T | R>;
+export function or<T, M extends Failure, F extends Failure>(fn:(value:M) => F, maybe:Maybe<T, M>) : Maybe<T, F>;
 export function or<T, R, M extends Failure, F extends Failure>(
 	fn:(value:M) => Maybe<R, F>,
 	maybe:Maybe<T, M>
