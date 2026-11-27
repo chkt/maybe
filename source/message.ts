@@ -28,7 +28,7 @@ export interface TextMessage<T extends string = string> extends NullMessage {
 	readonly text : T;
 }
 
-export interface ErrorMessage<T extends Error> extends NullMessage {
+export interface ErrorMessage<T extends Error = Error> extends NullMessage {
 	readonly error : T;
 }
 
