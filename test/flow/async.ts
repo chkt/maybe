@@ -11,7 +11,7 @@ import {
 	resultIf
 } from '../../source/flow/async.js';
 import { Failure, Result, createFailure, createResult } from '../../source/maybe.js';
-import { MessageSeverity, createCardinalMessage, resolveMessageValue, CardinalMessage } from '../../source/message.js';
+import { CardinalMessage, MessageSeverity, createCardinalMessage, resolveMessageValue } from '../../source/message.js';
 
 
 /* eslint-disable @typescript-eslint/no-magic-numbers */
