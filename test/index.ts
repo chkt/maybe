@@ -116,9 +116,13 @@ describe('flow api', () => {
 		assert.strictEqual(root.failureIf, flow.failureIf);
 		assert.strictEqual(root.failureIfAsync, flow.failureIfAsync);
 		assert.strictEqual(root.onResult, flow.onResult);
+		assert.strictEqual(root.onResultReport, flow.onResultReport);
 		assert.strictEqual(root.onResultAsync, flow.onResultAsync);
+		assert.strictEqual(root.onResultReportAsync, flow.onResultReportAsync);
 		assert.strictEqual(root.onFailure, flow.onFailure);
+		assert.strictEqual(root.onFailureReport, flow.onFailureReport);
 		assert.strictEqual(root.onFailureAsync, flow.onFailureAsync);
+		assert.strictEqual(root.onFailureReportAsync, flow.onFailureReportAsync);
 	});
 });
 

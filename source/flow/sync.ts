@@ -5,7 +5,7 @@ import {
 	isFailure,
 	isResult
 } from '../maybe.js';
-import { mergeMessagesAb, mergeMessagesBa } from '../message.js';
+import { MessageComposite, mergeMessagesAb, mergeMessagesBa } from '../message.js';
 
 
 export function and<T, R>(fn:(value:T) => Result<R>, maybe:Result<T>) : Result<R>;
@@ -61,25 +61,35 @@ export function resultIf<T, R, M extends Failure>(
 }
 
 export function onResult<T, F extends Failure>(
-	fn:(value:T) => Maybe<unknown>,
+	fn:(value:T) => void,
 	maybe:Maybe<T, F>
 ) : Maybe<T, F> {
-	if (isResult(maybe)) {
-		const res = fn(maybe.value);
+	if (isResult(maybe)) fn(maybe.value);
 
-		return mergeMessagesAb(maybe, res);
-	}
+	return maybe;
+}
+
+export function onResultReport<T, F extends Failure>(
+	fn:(value:T) => MessageComposite,
+	maybe:Maybe<T, F>
+) : Maybe<T, F> {
+	if (isResult(maybe)) return mergeMessagesAb(maybe, fn(maybe.value));
 	else return maybe;
 }
 
 export function onFailure<T, F extends Failure>(
-	fn:(failure:F) => Maybe<unknown>,
+	fn:(failure:F) => void,
 	maybe:Maybe<T, F>
 ) : Maybe<T, F> {
-	if (isFailure(maybe)) {
-		const res = fn(maybe);
+	if (isFailure(maybe)) fn(maybe);
 
-		return mergeMessagesAb(maybe, res);
-	}
+	return maybe;
+}
+
+export function onFailureReport<T, F extends Failure>(
+	fn:(failure:F) => MessageComposite,
+	maybe:Maybe<T, F>
+) : Maybe<T, F> {
+	if (isFailure(maybe)) return mergeMessagesAb(maybe, fn(maybe));
 	else return maybe;
 }

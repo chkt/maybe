@@ -1,8 +1,20 @@
 import * as assert from 'node:assert';
 import { describe, it } from 'mocha';
-import { and, failureIf, onFailure, onResult, or, resultIf } from '../../source/flow/async.js';
+import {
+	and,
+	failureIf,
+	onFailure,
+	onFailureReport,
+	onResult,
+	onResultReport,
+	or,
+	resultIf
+} from '../../source/flow/async.js';
 import { Failure, Result, createFailure, createResult } from '../../source/maybe.js';
-import { MessageSeverity, resolveMessageValue } from '../../source/message.js';
+import { MessageSeverity, createCardinalMessage, resolveMessageValue, CardinalMessage } from '../../source/message.js';
+
+
+/* eslint-disable @typescript-eslint/no-magic-numbers */
 
 
 describe('and', () => {
@@ -124,38 +136,21 @@ describe('resultIf', () => {
 
 describe('onResult', () => {
 	it('should call a function for failures', async () => {
-		const f0 = createFailure('f0');
-		const f1 = createFailure('f1');
-		const f2 = createFailure('f2', MessageSeverity.warn, [ f1, f0 ]);
-		const r2 = createResult('r2', [ f0, f1 ]);
-		const f3 = createFailure('f3');
-		const f4 = createFailure('f4');
-		const f5 = createFailure('f5', MessageSeverity.warn, [ f3, f4 ]);
-		const r5 = createResult('r5', [ f4, f3 ]);
+		let called = 0b00;
 
-		assert.deepStrictEqual(await onResult(async () => Promise.resolve(r5), r2), {
-			value : 'r2',
-			messages : [ f0, f1, f4, f3 ]
-		});
+		async function call(v:number) : Promise<void> {
+			// eslint-disable-next-line no-bitwise
+			called |= v;
+		}
 
-		assert.deepStrictEqual(await onResult(async () => Promise.resolve(f5), r2), {
-			value : 'r2',
-			messages : [ f0, f1, f5 ]
-		});
-		assert.deepStrictEqual(await onResult(async () => Promise.resolve(r5), f2), {
-			text : 'f2',
-			severity : MessageSeverity.warn,
-			messages : [ f1, f0 ]
-		});
-		assert.deepStrictEqual(await onResult(async () => Promise.resolve(f5), f2), {
-			text : 'f2',
-			severity : MessageSeverity.warn,
-			messages : [ f1, f0 ]
-		});
+		await onResult(call, createResult(0b01));
+		await onResult(call, createCardinalMessage(0b10));
+
+		assert.strictEqual(called, 0b01);
 	});
 });
 
-describe('onFailure', () => {
+describe('onResultReport', () => {
 	it('should call a function for failures', async () => {
 		const f0 = createFailure('f0');
 		const f1 = createFailure('f1');
@@ -166,20 +161,69 @@ describe('onFailure', () => {
 		const f5 = createFailure('f5', MessageSeverity.warn, [ f3, f4 ]);
 		const r5 = createResult('r5', [ f4, f3 ]);
 
-		assert.deepStrictEqual(await onFailure(async () => Promise.resolve(r5), r2), {
+		assert.deepStrictEqual(await onResultReport(async () => Promise.resolve(r5), r2), {
+			value : 'r2',
+			messages : [ f0, f1, f4, f3 ]
+		});
+
+		assert.deepStrictEqual(await onResultReport(async () => Promise.resolve(f5), r2), {
+			value : 'r2',
+			messages : [ f0, f1, f5 ]
+		});
+		assert.deepStrictEqual(await onResultReport(async () => Promise.resolve(r5), f2), {
+			text : 'f2',
+			severity : MessageSeverity.warn,
+			messages : [ f1, f0 ]
+		});
+		assert.deepStrictEqual(await onResultReport(async () => Promise.resolve(f5), f2), {
+			text : 'f2',
+			severity : MessageSeverity.warn,
+			messages : [ f1, f0 ]
+		});
+	});
+});
+
+describe('onFailure', () => {
+	it('should call a function for failures', async () => {
+		let called = 0b00;
+
+		async function call(v: CardinalMessage): Promise<void> {
+			// eslint-disable-next-line no-bitwise
+			called |= v.code;
+		}
+
+		await onFailure(call, createResult(0b01));
+		await onFailure(call, createCardinalMessage(0b10));
+
+		assert.strictEqual(called, 0b10);
+	});
+});
+
+describe('onFailureReport', () => {
+	it('should call a function for failures', async () => {
+		const f0 = createFailure('f0');
+		const f1 = createFailure('f1');
+		const f2 = createFailure('f2', MessageSeverity.warn, [ f1, f0 ]);
+		const r2 = createResult('r2', [ f0, f1 ]);
+		const f3 = createFailure('f3');
+		const f4 = createFailure('f4');
+		const f5 = createFailure('f5', MessageSeverity.warn, [ f3, f4 ]);
+		const r5 = createResult('r5', [ f4, f3 ]);
+
+		assert.deepStrictEqual(await onFailureReport(async () => Promise.resolve(r5), r2), {
 			value : 'r2',
 			messages : [ f0, f1 ]
 		});
-		assert.deepStrictEqual(await onFailure(async () => Promise.resolve(f5), r2), {
+		assert.deepStrictEqual(await onFailureReport(async () => Promise.resolve(f5), r2), {
 			value : 'r2',
 			messages : [ f0, f1 ]
 		});
-		assert.deepStrictEqual(await onFailure(async () => Promise.resolve(r5), f2), {
+		assert.deepStrictEqual(await onFailureReport(async () => Promise.resolve(r5), f2), {
 			text : 'f2',
 			severity : MessageSeverity.warn,
 			messages : [ f1, f0, f4, f3 ]
 		});
-		assert.deepStrictEqual(await onFailure(async () => Promise.resolve(f5), f2), {
+		assert.deepStrictEqual(await onFailureReport(async () => Promise.resolve(f5), f2), {
 			text : 'f2',
 			severity : MessageSeverity.warn,
 			messages : [ f1, f0, f5 ]

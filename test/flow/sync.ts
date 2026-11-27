@@ -1,8 +1,18 @@
 import * as assert from 'node:assert';
 import { describe, it } from 'mocha';
-import { and, failureIf, onFailure, onResult, or, resultIf } from '../../source/flow/sync.js';
+import {
+	and,
+	failureIf, onFailure,
+	onFailureReport, onResult,
+	onResultReport,
+	or,
+	resultIf
+} from '../../source/flow/sync.js';
 import { Failure, Result, createFailure, createResult } from '../../source/maybe.js';
-import { MessageSeverity, resolveMessageValue } from '../../source/message.js';
+import { CardinalMessage, MessageSeverity, createCardinalMessage, resolveMessageValue } from '../../source/message.js';
+
+
+/* eslint-disable @typescript-eslint/no-magic-numbers */
 
 
 describe('and', () => {
@@ -124,6 +134,22 @@ describe('resultIf', () => {
 
 describe('onResult', () => {
 	it('should call a function for Results', () => {
+		let called = 0b00;
+
+		function call(v:number) : void {
+			// eslint-disable-next-line no-bitwise
+			called |= v;
+		}
+
+		onResult(call, createResult(0b01));
+		onResult(call, createCardinalMessage(0b10));
+
+		assert.strictEqual(called, 0b01);
+	});
+});
+
+describe('onResultReport', () => {
+	it('should call a function for Results', () => {
 		const f0 = createFailure('f0');
 		const f1 = createFailure('f1');
 		const f2 = createFailure('f2', MessageSeverity.warn, [ f1, f0 ]);
@@ -133,20 +159,20 @@ describe('onResult', () => {
 		const f5 = createFailure('f5', MessageSeverity.warn, [ f3, f4 ]);
 		const r5 = createResult('r5', [ f4, f3 ]);
 
-		assert.deepStrictEqual(onResult(() => r5, r2), {
+		assert.deepStrictEqual(onResultReport(() => r5, r2), {
 			value : 'r2',
 			messages : [ f0, f1, f4, f3 ]
 		});
-		assert.deepStrictEqual(onResult(() => f5, r2), {
+		assert.deepStrictEqual(onResultReport(() => f5, r2), {
 			value : 'r2',
 			messages : [ f0, f1, f5 ]
 		});
-		assert.deepStrictEqual(onResult(() => r5, f2), {
+		assert.deepStrictEqual(onResultReport(() => r5, f2), {
 			text : 'f2',
 			severity : MessageSeverity.warn,
 			messages : [ f1, f0 ]
 		});
-		assert.deepStrictEqual(onResult(() => f5, f2), {
+		assert.deepStrictEqual(onResultReport(() => f5, f2), {
 			text : 'f2',
 			severity : MessageSeverity.warn,
 			messages : [ f1, f0 ]
@@ -155,6 +181,22 @@ describe('onResult', () => {
 });
 
 describe('onFailure', () => {
+	it('should call a function for Failures', () => {
+		let called = 0b00;
+
+		function call(v:CardinalMessage) : void {
+			// eslint-disable-next-line no-bitwise
+			called |= v.code;
+		}
+
+		onFailure(call, createResult(0b01));
+		onFailure(call, createCardinalMessage(0b10));
+
+		assert.strictEqual(called, 0b10);
+	});
+});
+
+describe('onFailureReport', () => {
 	it('should call a function for Failures', () => {
 		const f0 = createFailure('f0');
 		const f1 = createFailure('f1');
@@ -165,20 +207,20 @@ describe('onFailure', () => {
 		const f5 = createFailure('f5', MessageSeverity.warn, [ f3, f4 ]);
 		const r5 = createResult('r5', [ f4, f3 ]);
 
-		assert.deepStrictEqual(onFailure(() => r5, r2), {
+		assert.deepStrictEqual(onFailureReport(() => r5, r2), {
 			value : 'r2',
 			messages : [ f0, f1 ]
 		});
-		assert.deepStrictEqual(onFailure(() => f5, r2), {
+		assert.deepStrictEqual(onFailureReport(() => f5, r2), {
 			value : 'r2',
 			messages : [ f0, f1 ]
 		});
-		assert.deepStrictEqual(onFailure(() => r5, f2), {
+		assert.deepStrictEqual(onFailureReport(() => r5, f2), {
 			text : 'f2',
 			severity : MessageSeverity.warn,
 			messages : [ f1, f0, f4, f3 ]
 		});
-		assert.deepStrictEqual(onFailure(() => f5, f2), {
+		assert.deepStrictEqual(onFailureReport(() => f5, f2), {
 			text : 'f2',
 			severity : MessageSeverity.warn,
 			messages : [ f1, f0, f5 ]
