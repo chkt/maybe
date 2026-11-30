@@ -8,11 +8,14 @@ import {
 import { MessageComposite, mergeMessagesAb, mergeMessagesBa } from '../message.js';
 
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+export function and<T, R, M extends Failure>(fn:(value:T) => Promise<Maybe<R>>, maybe:M) : Promise<M>;
 export function and<T, R>(fn:(value:T) => Promise<Result<R>>, maybe:Result<T>) : Promise<Result<R>>;
 export function and<T, F extends Failure>(fn:(value:T) => Promise<F>, maybe:Result<T>) : Promise<F>;
-export function and<M extends Failure>(fn:(value:unknown) => never, maybe:M) : Promise<M>;
+export function and<T, R, F extends Failure>(fn:(value:T) => Promise<Maybe<R, F>>, maybe:Result<T>) : Promise<Maybe<R, F>>;
 export function and<T, R, M extends Failure>(fn:(value:T) => Promise<Result<R>>, maybe:Maybe<T, M>) : Promise<Maybe<R, M>>;
 export function and<T, M extends Failure, F extends Failure>(fn:(value:T) => Promise<F>, maybe:Maybe<T, M>) : Promise<M | F>;
+export function and<T, R, M extends Failure, F extends Failure>(fn:(value:T) => Promise<Maybe<R, F>>, maybe:Maybe<T, M>) : Promise<Maybe<R, M | F>>;
 export async function and<T, R, M extends Failure, F extends Failure>(
 	fn:(value:T) => Promise<Maybe<R, F>>,
 	maybe:Maybe<T, M>
@@ -25,11 +28,14 @@ export async function and<T, R, M extends Failure, F extends Failure>(
 	else return maybe;
 }
 
-export function or<T>(fn:(value:unknown) => never, maybe:Result<T>) : Promise<Result<T>>;
-export function or<R, M extends Failure>(fn:(value:M) => Promise<Result<R>>, maybe:M) : Promise<Result<R>>;
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+export function or<T, R, M extends Failure>(fn:(value:M) => Promise<Maybe<R>>, maybe:Result<T>) : Promise<Result<T>>;
 export function or<M extends Failure, F extends Failure>(fn:(value:M) => Promise<F>, maybe:M) : Promise<F>;
-export function or<T, R, M extends Failure>(fn:(value:M) => Promise<Result<R>>, maybe:Maybe<T, M>) : Promise<Maybe<T | R>>;
+export function or<R, M extends Failure>(fn:(value:M) => Promise<Result<R>>, maybe:M) : Promise<Result<R>>;
+export function or<R, M extends Failure, F extends Failure>(fn:(value:M) => Promise<Maybe<R, F>>, maybe:M) : Promise<Maybe<R, F>>;
 export function or<T, M extends Failure, F extends Failure>(fn:(value:M) => Promise<F>, maybe:Maybe<T, M>) : Promise<Maybe<T, F>>;
+export function or<T, R, M extends Failure>(fn:(value:M) => Promise<Result<R>>, maybe:Maybe<T, M>) : Promise<Result<T | R>>;
+export function or<T, R, M extends Failure, F extends Failure>(fn:(value:M) => Promise<Maybe<R, F>>, maybe:Maybe<T, M>) : Promise<Maybe<T | R, F>>;
 export async function or<T, R, M extends Failure, F extends Failure>(
 	fn:(failure:M) => Promise<Maybe<R, F>>,
 	maybe:Maybe<T, M>

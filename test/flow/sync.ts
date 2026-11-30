@@ -2,14 +2,23 @@ import * as assert from 'node:assert';
 import { describe, it } from 'mocha';
 import {
 	and,
-	failureIf, onFailure,
-	onFailureReport, onResult,
+	failureIf,
+	onFailure,
+	onFailureReport,
+	onResult,
 	onResultReport,
 	or,
 	resultIf
 } from '../../source/flow/sync.js';
-import { Failure, Result, createFailure, createResult } from '../../source/maybe.js';
-import { CardinalMessage, MessageSeverity, createCardinalMessage, resolveMessageValue } from '../../source/message.js';
+import { Failure, Result, createFailure, createResult, isFailure, isResult } from '../../source/maybe.js';
+import {
+	CardinalMessage,
+	MessageSeverity,
+	createCardinalMessage,
+	createTextMessage,
+	isCardinalMessage,
+	resolveMessageValue
+} from '../../source/message.js';
 
 
 /* eslint-disable @typescript-eslint/no-magic-numbers */
@@ -51,6 +60,126 @@ describe('and', () => {
 			createFailure('bang', MessageSeverity.warn, [ f1, f0 ])
 		);
 	});
+
+	it('should return R for T and R', () => {
+		/*
+		 *      T   T/M  M
+		 * R    R    -   -
+		 * R|F  -    -   -
+		 * F    -    -   -
+		 */
+		const result = and(
+			_v => createResult('foo'),
+			createResult(Math.random())
+		);
+
+		assert.strictEqual(result.value.search(/^foo$/), 0);
+	});
+
+	it('should return R|F for T and R|F', () => {
+		/*
+		 *      T   T|M  M
+		 * R    -    -   -
+		 * R|F R|F   -   -
+		 * F    -    -   -
+		 */
+		const maybe = and(
+			v => v >= 0.5 ? createResult('foo') : createTextMessage('bar'),
+			createResult(Math.random())
+		);
+
+		if (isResult(maybe)) assert.strictEqual(maybe.value.search(/^foo$/), 0);
+		else assert.strictEqual(maybe.text.search(/^bar$/), 0);
+	});
+
+	it('should return F for T and F', () => {
+		/*
+		 *      T   T|M  M
+		 * R    -    -   -
+		 * R|F  -    -   -
+		 * F    F    -   -
+		 */
+		const failure = and(
+			_v => createTextMessage('bar'),
+			createResult(Math.random())
+		);
+
+		assert.strictEqual(failure.text.search('^bar$'), 0);
+	});
+
+	it('should return R|M for T|M and R', () => {
+		/*
+		 *      T   T|M  M
+		 * R    -   R|M  -
+		 * R|F  -    -   -
+		 * F    -    -   -
+		 */
+		const maybe = and(
+			_v => createResult('foo'),
+			Math.random() >= 0.5 ? createResult(Math.random()) : createCardinalMessage(0)
+		);
+
+		if (isResult(maybe)) assert.strictEqual(maybe.value.search(/^foo$/), 0);
+		else assert.strictEqual(maybe.code.toFixed(0), '0');
+	});
+
+	it('should return R|M|F for T|M and R|F', () => {
+		/*
+		 *      T   T|M  M
+		 * R    -    -   -
+		 * R|F  -  R|M|F -
+		 * F    -    -   -
+		 */
+		const mayMay = and(
+			v => v >= 0.5 ? createResult('foo') : createTextMessage('bar'),
+			Math.random() >= 0.5 ? createResult(Math.random()) : createCardinalMessage(0)
+		);
+
+		if (isResult(mayMay)) assert.strictEqual(mayMay.value.search(/^foo$/), 0);
+		else if (isCardinalMessage(mayMay)) assert.strictEqual(mayMay.code.toFixed(0), '0');
+		else assert.strictEqual(mayMay.text.search(/^bar$/), 0);
+	});
+
+	it('should return M|F for T|M and F', () => {
+		/*
+		 *      T   T|M  M
+		 * R    -    -   -
+		 * R|F  -    -   -
+		 * F    -   M|F  -
+		 */
+		const maybe = and(
+			_v => createTextMessage('bar'),
+			Math.random() >= 0.5 ? createResult(Math.random()) : createCardinalMessage(0)
+		);
+
+		if (isCardinalMessage(maybe)) assert.strictEqual(maybe.code.toFixed(0), '0');
+		else assert.strictEqual(maybe.text.search(/^bar$/), 0);
+	});
+
+	it('should return M for M and (R, R|F, F)', () => {
+		/*
+		 *      T   T|M  M
+		 * R    -    -   M
+		 * R|F  -    -   M
+		 * F    -    -   M
+		 */
+		const result = and(
+			_v => createResult('foo'),
+			createCardinalMessage(0)
+		);
+		const maybe = and(
+			(v:number) => v >= 0.5 ? createResult('foo') : createTextMessage('bar'),
+			createCardinalMessage(0)
+		);
+		const failure = and(
+			(v:number) => v >= 0.5 ? createResult('foo') : createTextMessage('bar'),
+			createCardinalMessage(0)
+		);
+
+		assert.strictEqual(result.code.toFixed(0), '0');
+		assert.strictEqual(maybe.code.toFixed(0), '0');
+		assert.strictEqual(failure.code.toFixed(0), '0');
+	});
 });
 
 describe('or', () => {
@@ -89,6 +218,126 @@ describe('or', () => {
 			or(failFn, f),
 			createFailure('foobaz', MessageSeverity.fatal, [ f, f2, f3 ])
 		);
+	});
+
+	it('should return T for T or (R, R|F, F)', () => {
+		/*
+		 *     T  T|M   M
+		 * R   T   -    -
+		 * R|F T   -    -
+		 * F   T   -    -
+		 */
+		const result = or(
+			_v => createResult('foo'),
+			createResult(1)
+		);
+		const maybe = or(
+			(v:CardinalMessage) => v.code > 1 ? createResult('foo') : createTextMessage('bar'),
+			createResult(1)
+		);
+		const failure = or(
+			_v => createTextMessage('bar'),
+			createResult(1)
+		);
+
+		assert.strictEqual(result.value.toFixed(0), '1');
+		assert.strictEqual(maybe.value.toFixed(0), '1');
+		assert.strictEqual(failure.value.toFixed(0), '1');
+	});
+
+	it('should return T|R for T|M or R', () => {
+		/*
+		 *     T  T|M   M
+		 * R   -  T|R   -
+		 * R|F -   -    -
+		 * F   -   -    -
+		 */
+		const result = or(
+			_v => createResult('foo'),
+			Math.random() >= 0.5 ? createResult(1) : createCardinalMessage(0)
+		);
+
+		if (typeof result.value === 'string') assert.strictEqual(result.value.search(/^foo$/), 0);
+		else assert.strictEqual(result.value.toFixed(0), '1');
+	});
+
+	it('should return T|R|F for T|M or R|F', () => {
+		/*
+		 *     T  T|M   M
+		 * R   -   -    -
+		 * R|F - T|R|F  -
+		 * F   -   -    -
+		 */
+		const maybe = or(
+			v => v.code !== 0 ? createResult('foo') : createTextMessage('bar'),
+			Math.random() >= 0.5 ? createResult(1) : createCardinalMessage(Math.random() >= 0.5 ? 0 : 1)
+		);
+
+		if (isFailure(maybe)) assert.strictEqual(maybe.text.search(/^bar$/), 0);
+		else if (typeof maybe.value === 'string') assert.strictEqual(maybe.value.search(/^foo$/), 0);
+		else assert.strictEqual(maybe.value.toFixed(0), '1');
+	});
+
+	it('should return T|F for T|M or F', () => {
+		/*
+		 *     T  T|M   M
+		 * R   -   -    -
+		 * R|F -   -    -
+		 * F   -  T|F   -
+		 */
+		const maybe = or(
+			_v => createTextMessage('bar'),
+			Math.random() >= 0.5 ? createResult(1) : createCardinalMessage(0)
+		);
+
+		if (isResult(maybe)) assert.strictEqual(maybe.value.toFixed(0), '1');
+		else assert.strictEqual(maybe.text.search(/^bar$/), 0);
+	});
+
+	it('should return R for M or R', () => {
+		/*
+		 *     T  T|M   M
+		 * R   -   -    R
+		 * R|F -   -    -
+		 * F   -   -    -
+		 */
+		const result = or(
+			_v => createResult('foo'),
+			createCardinalMessage(Math.random() >= 0.5 ? 0 : 1)
+		);
+
+		assert.strictEqual(result.value.search(/^foo$/), 0);
+	});
+
+	it('should return R|F for M or R|F', () => {
+		/*
+		 *     T  T|M   M
+		 * R   -   -    -
+		 * R|F -   -   R|F
+		 * F   -   -    -
+		 */
+		const maybe = or(
+			v => v.code !== 0 ? createResult('foo') : createTextMessage('bar'),
+			createCardinalMessage(Math.random() >= 0.5 ? 0 : 1)
+		);
+
+		if (isResult(maybe)) assert.strictEqual(maybe.value.search(/^foo$/), 0);
+		else assert.strictEqual(maybe.text.search(/^bar$/), 0);
+	});
+
+	it('should return F for M or F', () => {
+		/*
+		 *     T  T|M   M
+		 * R   -   -    -
+		 * R|F -   -    -
+		 * F   -   -    F
+		 */
+		const failure = or(
+			_v => createTextMessage('bar'),
+			createCardinalMessage(Math.random() >= 0.5 ? 0 : 1)
+		);
+
+		assert.strictEqual(failure.text.search(/^bar$/), 0);
 	});
 });
 
