@@ -160,6 +160,23 @@ describe('all', () => {
 			])
 		);
 	});
+
+	it('should return a Promise<Result> for an array of Promise<Result>s', async () => {
+		assert.deepStrictEqual(
+			(await all([Promise.resolve(createResult('r0')), Promise.resolve(createResult('r1'))])).value,
+			[ 'r0', 'r1' ]
+		);
+	});
+
+	it('should return Promise<Failure> for an array of Promise<Failure>s', async () => {
+		const f0 = createFailure('f0');
+		const f1 = createFailure('f1');
+
+		assert.deepStrictEqual(
+			(await all([ Promise.resolve(f0), Promise.resolve(f1) ])).data.failures,
+			[ f0, f1 ]
+		);
+	});
 });
 
 describe('any', () => {
@@ -233,6 +250,23 @@ describe('any', () => {
 				createFailure(err2),
 				createFailure(err3)
 			])
+		);
+	});
+
+	it('should return a Promise<Result> for an array of Promise<Result>s', async () => {
+		assert.strictEqual(
+			(await any([Promise.resolve(createResult('r0')), Promise.resolve(createResult('r1'))])).value,
+			'r0'
+		);
+	});
+
+	it('should return a Promise<Failure> for an array of Promise<Failure>s', async () => {
+		const f0 = createFailure('f0');
+		const f1 = createFailure('f1');
+
+		assert.deepStrictEqual(
+			(await any([ Promise.resolve(f0), Promise.resolve(f1) ])).data.failures,
+			[ f0, f1 ]
 		);
 	});
 });

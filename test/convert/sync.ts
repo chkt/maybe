@@ -66,6 +66,23 @@ describe('all', () => {
 			}, MessageSeverity.error, f)
 		);
 	});
+
+	it('should return a Result for an array of Results', () => {
+		assert.deepStrictEqual(
+			all([ createResult('r0'), createResult('r1') ]).value,
+			[ 'r0', 'r1' ]
+		);
+	});
+
+	it('should return a Failure for an array of Failures', () => {
+		const f0 = createFailure('f0');
+		const f1 = createFailure('f1');
+
+		assert.deepStrictEqual(
+			all([ f0, f1 ]).data.failures,
+			[ f0, f1 ]
+		);
+	});
 });
 
 describe('any', () => {
@@ -100,6 +117,23 @@ describe('any', () => {
 			createFailure({ id : 'no result', failures: f }, MessageSeverity.error, f)
 		);
 	});
+
+	it('should return a Result for an array of Results', () => {
+		assert.strictEqual(
+			any([ createResult('r0'), createResult('r1') ]).value,
+			'r0'
+		);
+	});
+
+	it('should return a Failure for an array of Failures', () => {
+		const f0 = createFailure('f0');
+		const f1 = createFailure('f1');
+
+		assert.deepStrictEqual(
+			any([ f0, f1 ]).data.failures,
+			[ f0, f1 ]
+		);
+	});
 });
 
 describe('blank', () => {
@@ -113,5 +147,13 @@ describe('blank', () => {
 			blank(createResult('foo', [ f1, f0 ])),
 			createResult(undefined, [ f1, f0 ])
 		);
+	});
+
+	it('should return a Result for Result parameters', () => {
+		assert.strictEqual(blank(createResult('foo')).value, undefined);
+	});
+
+	it('should return a Failure for Failure parameters', () => {
+		assert.strictEqual(blank(createFailure('foo')).text, 'foo');
 	});
 });

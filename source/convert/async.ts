@@ -33,6 +33,10 @@ export async function resolve<T, R>(fn:(v:T) => Maybe<Promise<R>>, value:T) : Pr
 	else return maybe;
 }
 
+export async function all<T extends unknown[]>(maybes:{ readonly [P in keyof T] : Promise<Result<T[P]>> }) : Promise<Result<T>>;
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+export async function all<T extends unknown[]>(maybes:{ readonly [P in keyof T] : Promise<Failure> }) : Promise<ConversionFailure>;
+export async function all<T extends unknown[]>(maybes:{ readonly [P in keyof T] : Promise<Maybe<T[P]>> }) : Promise<Maybe<T, ConversionFailure>>;
 export async function all<T extends unknown[]>(maybes:{ readonly [P in keyof T] : Promise<Maybe<T[P]>> }) : Promise<Maybe<T, ConversionFailure>> {
 	const res:{ [P in keyof T] ?: T[P] } = [];
 	let composite:MessageComposite = { messages : [] };
@@ -51,6 +55,10 @@ export async function all<T extends unknown[]>(maybes:{ readonly [P in keyof T] 
 	else return createConversionFailure('some failures', failures, composite.messages);
 }
 
+export async function any<T extends unknown[]>(maybes:{ readonly [P in keyof T] : Promise<Result<T[P]>> }) : Promise<Result<T[number]>>;
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
+export async function any<T extends unknown[]>(maybes:{ readonly [P in keyof T] : Promise<Failure> }) : Promise<ConversionFailure>;
+export async function any<T extends unknown[]>(maybes:{ readonly [P in keyof T] : Promise<Maybe<T[P]>> }) : Promise<Maybe<T[number], ConversionFailure>>;
 export async function any<T extends unknown[]>(maybes:{ readonly [P in keyof T] : Promise<Maybe<T[P]>> }) : Promise<Maybe<T[number], ConversionFailure>> {
 	let composite:MessageComposite = { messages : [] };
 	let result:Result<T[number]> | undefined;
