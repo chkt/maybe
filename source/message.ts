@@ -36,7 +36,7 @@ interface DataValue<T> {
 	readonly value : T;
 }
 
-type NotData = unknown[] | ((...args:unknown[]) => unknown) | Error;
+type NotData = unknown[] | ((...args:unknown[]) => unknown) | RegExp | Error;
 type DataRecord<T extends object> = object & Exclude<T, NotData>;
 
 export interface DataMessage<T extends object> extends NullMessage {
@@ -118,6 +118,7 @@ export function createDataMessage<T>(
 		data !== null &&
 		!Array.isArray(data) &&
 		!(data instanceof Function) &&
+		!(data instanceof RegExp) &&
 		!(data instanceof Error)
 	) return { data : data as DataRecord<T & object>, severity, messages };
 	else return { data : { value : data }, severity, messages };
@@ -137,6 +138,7 @@ export function createMessage<T extends Error>(value:T, severity?:MessageSeverit
 export function createMessage<T extends NotData>(value:T, severity?:MessageSeverity, messages?:Messages) : DataMessage<DataValue<T>>;
 export function createMessage<T extends object>(value:T, severity?:MessageSeverity, messages?:Messages) : DataMessage<T>;
 export function createMessage<T>(value:T, severity?:MessageSeverity, messages?:Messages) : DataMessage<DataValue<T>>;
+export function createMessage<T>(value:T, severity?:MessageSeverity, messages?:Messages) : Message<T>;
 export function createMessage<T>(
 	value:T,
 	severity:MessageSeverity = MessageSeverity.error,

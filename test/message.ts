@@ -374,6 +374,54 @@ describe('createMessage', () => {
 			messages : []
 		});
 	});
+
+	it('should return a CardinalMessage for number arguments', () => {
+		assert.strictEqual(createMessage(1).code, 1);
+	});
+
+	it('should return a TextMessage for string arguments', () => {
+		assert.strictEqual(createMessage('foo').text, 'foo');
+	});
+
+	it('should return an ErrorMessage for error arguments', () => {
+		const err = new Error('foo');
+
+		assert.strictEqual(createMessage(err).error, err);
+	});
+
+	it('should return a DataMessage<DataValue<T>> for other scalar values', () => {
+		const symb = Symbol('foo');
+
+		assert.strictEqual(createMessage(null).data.value, null);
+		assert.strictEqual(createMessage(undefined).data.value, undefined);
+		assert.strictEqual(createMessage(true).data.value, true);
+		assert.strictEqual(createMessage(1n).data.value, 1n);
+		assert.strictEqual(createMessage(symb).data.value, symb);
+	});
+
+	it('should return DataMessage<DataValue<T>> for regular expressions', () => {
+		const expr = /^foo$/;
+
+		assert.strictEqual(createMessage(expr).data.value, expr);
+	});
+
+	it('should return a DataMessage<DataValue<T>> for arrays', () => {
+		const arr:unknown[] = [];
+
+		assert.strictEqual(createMessage(arr).data.value, arr);
+	});
+
+	it('should return a DataMessage<DataValue<T>> for functions', () => {
+		const fn = () : void => undefined;
+
+		assert.strictEqual(createMessage(fn).data.value, fn);
+	});
+
+	it('should return DataMessage<T> for objects', () => {
+		const obj = { foo : 1, bar : 2 };
+
+		assert.strictEqual(createMessage(obj).data, obj);
+	});
 });
 
 describe('resolveMessageValue', () => {
