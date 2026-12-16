@@ -17,13 +17,13 @@ npm install @chkt/maybe
 ```
 
 ## compose
-[`./source/compose.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/compose.ts#L1)
+[`./source/compose.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/compose.ts#L1)
 ### Functions
 ```ts
 function apply<T, R0, R1>(b:process<T, R0, R1>, a:transform<T, R0>) : transform<T, R1>;
 ```
 ## convert
-[`./source/convert/index.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/convert/index.ts#L1)
+[`./source/convert/index.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/convert/index.ts#L1)
 ### References
 ```ts
 export {
@@ -41,36 +41,46 @@ export {
 } from "./sync.js"
 ```
 ## convert/async
-[`./source/convert/async.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/convert/async.ts#L1)
+[`./source/convert/async.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/convert/async.ts#L1)
 ### Functions
 ```ts
+function all<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Promise<Result<T[P]>> }) : Promise<Result<T>>;
+function all<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Promise<Failure> }) : Promise<ConversionFailure>;
 function all<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Promise<Maybe<T[P]>> }) : Promise<Maybe<T, ConversionFailure>>;
+function any<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Promise<Result<T[P]>> }) : Promise<Result<T[number]>>;
+function any<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Promise<Failure> }) : Promise<ConversionFailure>;
 function any<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Promise<Maybe<T[P]>> }) : Promise<Maybe<T[number], ConversionFailure>>;
 function may<T, R>(fn:(v:T) => Promise<Maybe<R>>, value:T) : Promise<Maybe<R>>;
 function resolve<T, R>(fn:(v:T) => Maybe<Promise<R>>, value:T) : Promise<Maybe<R>>;
 ```
 ## convert/common
-[`./source/convert/common.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/convert/common.ts#L1)
+[`./source/convert/common.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/convert/common.ts#L1)
 ### Type Aliases
 ```ts
-type ConversionFailure = DataMessage<ConversionFailureData>;
+type ConversionFailure<M extends Message = Message> = DataMessage<ConversionFailureData<M>>;
 ```
 ### Functions
 ```ts
-function createConversionFailure(id:string, failures:Messages, messages:Messages = []) : ConversionFailure;
-function isConversionFailure(message:Message) : message is ConversionFailure;
+function createConversionFailure<M extends Message>(id:string, failures:readonly M[], messages:Messages = []) : ConversionFailure<M>;
+function isConversionFailure(message:Message) : message is ConversionFailure<Message>;
 ```
 ## convert/sync
-[`./source/convert/sync.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/convert/sync.ts#L1)
+[`./source/convert/sync.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/convert/sync.ts#L1)
 ### Functions
 ```ts
-function all<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Maybe<T[P]> }) : Maybe<T, ConversionFailure>;
+function all<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Result<T[P]> }) : Result<T>;
+function all<T extends unknown[], M extends Failure>(maybes:{ readonly [P in string | number | symbol] : Failure<M> }) : ConversionFailure<M>;
+function all<T extends unknown[], M extends Failure>(maybes:{ readonly [P in string | number | symbol] : Maybe<T[P], M> }) : Maybe<T, ConversionFailure<M>>;
+function any<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Result<T[P]> }) : Result<T[number]>;
+function any<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Failure<T[P]> }) : ConversionFailure;
 function any<T extends unknown[]>(maybes:{ readonly [P in string | number | symbol] : Maybe<T[P]> }) : Maybe<T[number], ConversionFailure>;
+function blank<T>(maybe:Result<T>) : Result<void>;
+function blank<M extends Failure>(maybe:M) : M;
 function blank<T, M extends Failure>(maybe:Maybe<T, M>) : Maybe<void, M>;
 function may<T, R>(fn:(v:T) => Maybe<R>, value:T) : Maybe<R>;
 ```
 ## flow
-[`./source/flow/index.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/flow/index.ts#L1)
+[`./source/flow/index.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/flow/index.ts#L1)
 ### References
 ```ts
 export {
@@ -95,7 +105,7 @@ export {
 } from "./sync.js"
 ```
 ## flow/async
-[`./source/flow/async.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/flow/async.ts#L1)
+[`./source/flow/async.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/flow/async.ts#L1)
 ### Functions
 ```ts
 function and<T, R, M extends Failure>(fn:(value:T) => Promise<Maybe<R>>, maybe:M) : Promise<M>;
@@ -120,7 +130,7 @@ function or<T, R, M extends Failure, F extends Failure>(fn:(value:M) => Promise<
 function resultIf<T, R, M extends Failure>(shouldSucceed:(failure:M) => boolean, succeed:(failure:M) => Result<R>, maybe:Promise<Maybe<T, M>>) : Promise<Maybe<T | R, M>>;
 ```
 ## flow/sync
-[`./source/flow/sync.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/flow/sync.ts#L1)
+[`./source/flow/sync.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/flow/sync.ts#L1)
 ### Functions
 ```ts
 function and<T, R, M extends Failure>(fn:(value:T) => Maybe<R>, maybe:M) : M;
@@ -145,7 +155,7 @@ function or<T, R, M extends Failure, F extends Failure>(fn:(value:M) => Maybe<R,
 function resultIf<T, R, M extends Failure>(shouldSucceed:(failure:M) => boolean, succeed:(failure:M) => Result<R>, maybe:Maybe<T, M>) : Maybe<T | R, M>;
 ```
 ## index
-[`./source/index.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/index.ts#L1)
+[`./source/index.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/index.ts#L1)
 ### References
 ```ts
 export { apply } from "./compose.js"
@@ -224,7 +234,7 @@ export { filterAll } from "./native/common.js"
 export { failureFrom, maybeFrom, resultFrom } from "./native/sync.js"
 ```
 ## maybe
-[`./source/maybe.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/maybe.ts#L1)
+[`./source/maybe.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/maybe.ts#L1)
 ### Interfaces
 ```ts
 interface Result<T> extends MessageComposite {
@@ -244,12 +254,13 @@ function createFailure<T extends Error>(value:T, severity?:MessageSeverity, mess
 function createFailure<T extends NotData>(value:T, severity?:MessageSeverity, messages?:Messages<unknown>) : DataMessage<DataValue<T>>;
 function createFailure<T extends object>(value:T, severity?:MessageSeverity, messages?:Messages<unknown>) : DataMessage<T>;
 function createFailure<T>(value:T, severity?:MessageSeverity, messages?:Messages<unknown>) : DataMessage<DataValue<T>>;
+function createFailure<T>(value:T, severity?:MessageSeverity, messages?:Messages<unknown>) : Message<T>;
 function createResult<T>(value:T, messages:Messages = []) : Result<T>;
 function isFailure<T, F extends Failure<unknown>>(maybe:Maybe<T, F>) : maybe is F;
 function isResult<T, F extends Failure<unknown>>(maybe:Maybe<T, F>) : maybe is Result<T>;
 ```
 ## message
-[`./source/message.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/message.ts#L1)
+[`./source/message.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/message.ts#L1)
 ### Enumerations
 ```ts
 const enum MessageSeverity {
@@ -302,6 +313,7 @@ function createMessage<T extends Error>(value:T, severity?:MessageSeverity, mess
 function createMessage<T extends NotData>(value:T, severity?:MessageSeverity, messages?:Messages<unknown>) : DataMessage<DataValue<T>>;
 function createMessage<T extends object>(value:T, severity?:MessageSeverity, messages?:Messages<unknown>) : DataMessage<T>;
 function createMessage<T>(value:T, severity?:MessageSeverity, messages?:Messages<unknown>) : DataMessage<DataValue<T>>;
+function createMessage<T>(value:T, severity?:MessageSeverity, messages?:Messages<unknown>) : Message<T>;
 function createTextMessage<T extends string>(text:T, severity:MessageSeverity = MessageSeverity.error, messages:Messages = []) : TextMessage<T>;
 function flattenMessage(message:Message) : Messages;
 function flattenMessages(messages:Messages) : Messages;
@@ -318,7 +330,7 @@ function mergeMessagesBa<T extends MessageComposite>(a:T, b:MessageComposite) : 
 function resolveMessageValue<T>(message:Message<T>) : typeof NULL_VALUE | T | DataValue<T>;
 ```
 ## native
-[`./source/native/index.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/native/index.ts#L1)
+[`./source/native/index.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/native/index.ts#L1)
 ### References
 ```ts
 export { failureFrom as failureAsync, maybeFrom as maybeAsync, resultFrom as resultAsync } from "./async.js"
@@ -326,7 +338,7 @@ export { filterAll } from "./common.js"
 export { failureFrom, maybeFrom, resultFrom } from "./sync.js"
 ```
 ## native/async
-[`./source/native/async.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/native/async.ts#L1)
+[`./source/native/async.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/native/async.ts#L1)
 ### Functions
 ```ts
 function failureFrom<T, R>(fn:(v:T) => Promise<R>, value?:T) : Promise<Failure<R>>;
@@ -334,7 +346,7 @@ function maybeFrom<T, R, F extends Failure>(fn:(v:T) => Promise<R>, isResult:fil
 function resultFrom<T, R>(fn:(v:T) => Promise<R>, value?:T) : Promise<Maybe<R>>;
 ```
 ## native/common
-[`./source/native/common.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/native/common.ts#L1)
+[`./source/native/common.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/native/common.ts#L1)
 ### Type Aliases
 ```ts
 type filter<T> = (value:T) => boolean;
@@ -344,7 +356,7 @@ type filter<T> = (value:T) => boolean;
 function filterAll() : boolean;
 ```
 ## native/sync
-[`./source/native/sync.ts`](https://github.com/chkt/maybe/blob/f85f5d97e347a26ffe977b3d07b868890d91d0da/source/native/sync.ts#L1)
+[`./source/native/sync.ts`](https://github.com/chkt/maybe/blob/19ee69d4061c7c9e170a6295143e2a4feafe085f/source/native/sync.ts#L1)
 ### Functions
 ```ts
 function failureFrom<T, R>(fn:(v:T) => R, value?:T) : Failure<R>;
