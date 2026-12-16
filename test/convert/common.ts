@@ -1,7 +1,16 @@
 import * as assert from 'node:assert';
 import { describe, it } from 'mocha';
 import { createConversionFailure, isConversionFailure } from '../../source/convert/common.js';
-import { MessageSeverity, createTextMessage } from '../../source/index.js';
+import {
+	MessageSeverity,
+	createCardinalMessage,
+	createDataMessage,
+	createErrorMessage,
+	createTextMessage
+} from '../../source/index.js';
+
+
+/* eslint-disable @typescript-eslint/no-magic-numbers */
 
 
 describe('createConversionFailure', () => {
@@ -31,6 +40,40 @@ describe('createConversionFailure', () => {
 				severity : MessageSeverity.error,
 				messages : [ createTextMessage('qux') ]
 			}
+		);
+	});
+
+	it('should return a ConversionFailure<CardinalMessage> for CardinalMessages', () => {
+		assert.strictEqual(
+			createConversionFailure('foo', [ createCardinalMessage(1), createCardinalMessage(2) ]).data.failures[0].code,
+			1
+		);
+	});
+
+	it('should return a ConversionFailure<TextMessage> for TextMessages', () => {
+		assert.strictEqual(
+			createConversionFailure('foo', [ createTextMessage('foo'), createTextMessage('bar') ]).data.failures[0].text,
+			'foo'
+		);
+	});
+
+	it('should return a ConversionFailure<ErrorMessage> for ErrorMessages', () => {
+		const err0 = new Error('e0');
+		const err1 = new Error('e1');
+
+		assert.strictEqual(
+			createConversionFailure('foo', [ createErrorMessage(err0), createErrorMessage(err1) ]).data.failures[0].error,
+			err0
+		);
+	});
+
+	it('should return a ConversionFailure<DataMessage> for DataMessages', () => {
+		const obj0 = { foo : 'bar' };
+		const obj1 = { foo : 'baz' };
+
+		assert.strictEqual(
+			createConversionFailure('foo', [ createDataMessage(obj0), createDataMessage(obj1) ]).data.failures[0].data,
+			obj0
 		);
 	});
 });

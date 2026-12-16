@@ -1,15 +1,15 @@
 import { DataMessage, Message, MessageSeverity, Messages, isDataMessage } from '../message.js';
 
 
-interface ConversionFailureData {
+interface ConversionFailureData<M extends Message> {
 	readonly id : string;
-	readonly failures : Messages;
+	readonly failures : readonly M[];
 }
 
-export type ConversionFailure = DataMessage<ConversionFailureData>;
+export type ConversionFailure<M extends Message = Message> = DataMessage<ConversionFailureData<M>>;
 
 
-export function createConversionFailure(id:string, failures:Messages, messages:Messages = []) : ConversionFailure {
+export function createConversionFailure<M extends Message>(id:string, failures:readonly M[], messages:Messages = []) : ConversionFailure<M> {
 	return {
 		data : { id, failures },
 		severity : MessageSeverity.error,
